@@ -4,10 +4,12 @@
 require('dotenv').config(); // loads variables from .env into process.env
 
 const express = require('express');
+const cors = require('cors');
 const connectDB = require('./db');
 const requireAuth = require('./middleware/auth');
 
 const app = express();
+app.use(cors({ origin: process.env.FRONTEND_URL || '*' }));
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
@@ -27,7 +29,7 @@ app.use('/recipes', requireAuth, require('./routes/recipes'));
 async function start() {
   await connectDB();
   app.listen(PORT, () => {
-    console.log(`Pantry Tracker API listening at http://localhost:${PORT}`);
+    console.log(`Cook Assistant API listening at http://localhost:${PORT}`);
   });
 }
 
