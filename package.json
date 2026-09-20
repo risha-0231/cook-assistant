@@ -1,0 +1,17 @@
+{
+  "name": "pantry-tracker-api",
+  "version": "2.0.0",
+  "description": "Beginner REST API: pantry tracker with expiry, substitute lookup, recipe suggestions, MongoDB storage, and per-user login",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "mongoose": "^8.6.0",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "dotenv": "^16.4.5"
+  }
+}

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cook Assistant</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 700px; margin: 30px auto; padding: 0 15px; }
+  h2 { border-bottom: 2px solid #333; padding-bottom: 5px; margin-top: 40px; }
+  input { padding: 6px; margin: 4px 0; width: 95%; }
+  button { padding: 8px 14px; margin-top: 8px; cursor: pointer; }
+  ul { background: #f4f4f4; padding: 10px 25px; border-radius: 6px; }
+  .item { margin-bottom: 4px; }
+  #appSection { display: none; } /* hidden until logged in */
+  #authStatus { font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>Cook Assistant</h1>
+
+<!-- ============ LOGIN / SIGNUP ============ -->
+<h2>Account</h2>
+<p id="authStatus">Not logged in</p>
+
+<input id="authEmail" placeholder="Email" type="email">
+<input id="authPassword" placeholder="Password" type="password">
+<button onclick="signup()">Sign Up</button>
+<button onclick="login()">Log In</button>
+<button onclick="logout()">Log Out</button>
+
+<!-- Everything below only makes sense once logged in -->
+<div id="appSection">
+
+<!-- ============ ADD GROCERY ============ -->
+<h2>Add Grocery</h2>
+<input id="groceryName" placeholder="Name (e.g. milk)">
+<input id="groceryQuantity" placeholder="Quantity (e.g. 1)" type="number">
+<input id="groceryUnit" placeholder="Unit (e.g. litre, kg)">
+<input id="groceryExpiry" placeholder="Expiry date" type="date">
+<button onclick="addGrocery()">Add Grocery</button>
+
+<!-- ============ PANTRY LIST ============ -->
+<h2>Pantry</h2>
+<button onclick="loadPantry()">Refresh Pantry List</button>
+<button onclick="loadExpiringSoon()">Show Expiring Soon (3 days)</button>
+<ul id="pantryList"></ul>
+
+<!-- ============ RECIPES ============ -->
+<h2>Recipes</h2>
+<input id="recipeName" placeholder="Recipe name (e.g. Pancakes)">
+<input id="recipeItems" placeholder="Ingredients, comma separated (e.g. milk,flour,egg)">
+<button onclick="addRecipe()">Add Recipe</button>
+
+<button onclick="loadRecipes()">Show All Recipes</button>
+<button onclick="suggestRecipes()">What Can I Cook?</button>
+<ul id="recipeList"></ul>
+
+</div>
+
+<!-- ============ SUBSTITUTES (public, read-only) ============ -->
+<h2>Substitutes (no login needed)</h2>
+<input id="subLookup" placeholder="Ingredient to look up (e.g. egg)">
+<button onclick="lookupSubstitute()">Find Substitute</button>
+<p id="subResult"></p>
+
+<script>
+  const BASE = ""; // same server, so relative paths work
+
+  // ---------- Token handling ----------
+  // We store the JWT in localStorage so you stay logged in even if you
+  // refresh the page. It's just a string - the server checks it, this
+  // page just remembers it and attaches it to requests.
+  function getToken() {
+    return localStorage.getItem("token");
+  }
+
+  function updateAuthUI() {
+    const token = getToken();
+    document.getElementById("authStatus").textContent = token ? "Logged in" : "Not logged in";
+    document.getElementById("appSection").style.display = token ? "block" : "none";
+  }
+
+  // ---------- Helper for API calls ----------
+  // If a token exists, it's automatically attached as an Authorization header.
+  // Public routes (substitutes, auth) work fine even with no token.
+  async function apiCall(path, method = "GET", body = null) {
+    const headers = { "Content-Type": "application/json" };
+    const token = getToken();
+    if (token) headers["Authorization"] = "Bearer " + token;
+
+    const options = { method, headers };
+    if (body) options.body = JSON.stringify(body);
+
+    const response = await fetch(BASE + path, options);
+    return response.json();
+  }
+
+  // ---------- Auth ----------
+  async function signup() {
+    const email = document.getElementById("authEmail").value;
+    const password = document.getElementById("authPassword").value;
+    const result = await apiCall("/auth/signup", "POST", { email, password });
+
+    if (result.error) return alert(result.error);
+    localStorage.setItem("token", result.token);
+    updateAuthUI();
+  }
+
+  async function login() {
+    const email = document.getElementById("authEmail").value;
+    const password = document.getElementById("authPassword").value;
+    const result = await apiCall("/auth/login", "POST", { email, password });
+
+    if (result.error) return alert(result.error);
+    localStorage.setItem("token", result.token);
+    updateAuthUI();
+  }
+
+  function logout() {
+    localStorage.removeItem("token");
+    updateAuthUI();
+  }
+
+  // ---------- Pantry ----------
+  async function addGrocery() {
+    const name = document.getElementById("groceryName").value;
+    const quantity = Number(document.getElementById("groceryQuantity").value);
+    const unit = document.getElementById("groceryUnit").value;
+    const expiryDate = document.getElementById("groceryExpiry").value;
+
+    await apiCall("/pantry", "POST", { name, quantity, unit, expiryDate });
+    loadPantry();
+  }
+
+  async function loadPantry() {
+    const items = await apiCall("/pantry");
+    renderPantryList(items);
+  }
+
+  async function loadExpiringSoon() {
+    const items = await apiCall("/pantry/expiring-soon?days=3");
+    renderPantryList(items);
+  }
+
+  function renderPantryList(items) {
+    const list = document.getElementById("pantryList");
+    list.innerHTML = "";
+    items.forEach((item) => {
+      const li = document.createElement("li");
+      li.className = "item";
+      li.textContent = `${item.name} - ${item.quantity}${item.unit} (expires ${item.expiryDate})`;
+      list.appendChild(li);
+    });
+  }
+
+  // ---------- Substitutes (public, read-only) ----------
+  async function lookupSubstitute() {
+    const ingredient = document.getElementById("subLookup").value;
+    const result = await apiCall("/substitutes/" + ingredient);
+
+    if (result.error) {
+      document.getElementById("subResult").textContent = result.error;
+    } else {
+      const options = result.map((r) => r.substituteFor).join(", ");
+      document.getElementById("subResult").textContent = `Use instead: ${options}`;
+    }
+  }
+
+  // ---------- Recipes ----------
+  async function addRecipe() {
+    const name = document.getElementById("recipeName").value;
+    const requiredItems = document.getElementById("recipeItems").value
+      .split(",")
+      .map((item) => item.trim());
+
+    await apiCall("/recipes", "POST", { name, requiredItems });
+    alert("Recipe added!");
+  }
+
+  async function loadRecipes() {
+    const recipes = await apiCall("/recipes");
+    const list = document.getElementById("recipeList");
+    list.innerHTML = "";
+    recipes.forEach((recipe) => {
+      const li = document.createElement("li");
+      li.className = "item";
+      li.textContent = `${recipe.name} - needs: ${recipe.requiredItems.join(", ")}`;
+      list.appendChild(li);
+    });
+  }
+
+  async function suggestRecipes() {
+    const suggestions = await apiCall("/recipes/suggest");
+    const list = document.getElementById("recipeList");
+    list.innerHTML = "";
+
+    if (suggestions.length === 0) {
+      list.innerHTML = "<li>Nothing makeable right now with your current pantry.</li>";
+      return;
+    }
+
+    suggestions.forEach((recipe) => {
+      const li = document.createElement("li");
+      li.className = "item";
+      li.textContent = `${recipe.name} (uses ${recipe.expiringItemsUsed} expiring item(s))`;
+      list.appendChild(li);
+    });
+  }
+
+  // Run once when the page loads, to show/hide the app based on login state
+  updateAuthUI();
+</script>
+
+</body>
+</html>
