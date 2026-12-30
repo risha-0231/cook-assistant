@@ -1,4 +1,4 @@
-# Cook Asssistant API (MongoDB + Login)
+# Cook Asssistant API
 
 A REST API where each user has their own private pantry, recipes, and
 recipe suggestions - substitutes are shared/public knowledge. 
