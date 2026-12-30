@@ -59,9 +59,8 @@ spices, and more). **There is no "add substitute" button or endpoint in
 this app anymore** — substitutes can only come from this seed list. That
 was a deliberate choice: letting any logged-in user add substitutes meant
 someone could submit a false or joke entry (e.g. claiming salt substitutes
-for sugar) that everyone else would then see and trust. Keeping this list
-curated and seed-only avoids that. It's safe to run `npm run seed` more
-than once — it skips any pair that's already in the database.
+for sugar) that everyone else would then see and trust. 
+Keeping this list curated and seed-only avoids that. It's safe to run `npm run seed` more than once — it skips any pair that's already in the database.
 
 ## Step 4: Install and run
 
