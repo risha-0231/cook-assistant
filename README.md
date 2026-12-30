@@ -1,8 +1,8 @@
 # Cook Asssistant API (MongoDB + Login)
 
 A REST API where each user has their own private pantry, recipes, and
-recipe suggestions - substitutes are shared/public knowledge. Built with
-Express, MongoDB (via Mongoose), and JWT-based login.
+recipe suggestions - substitutes are shared/public knowledge. 
+Built with Express, MongoDB (via Mongoose), and JWT-based login.
 
 ## What's new in this version
 - **MongoDB instead of SQLite** - your data lives in the cloud (MongoDB
